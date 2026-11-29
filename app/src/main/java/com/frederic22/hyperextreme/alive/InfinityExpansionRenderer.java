@@ -140,10 +140,17 @@ final class InfinityExpansionRenderer implements WallpaperRenderer {
     private void renderPolygon(){
         InfinityGeometryMotion state=(InfinityGeometryMotion)motion;float[] g=state.geometry;
         Matrix.setIdentityM(mvp,0);InfinityParallax.background(mvp,motion);texture.use();texture.matrix("u_Matrix",mvp);
-        // Composite the old image first so opaque source backgrounds never uncover black.
-        float total=Math.min(1,g[InfinityGeometryMotion.LOCK_BG]+g[InfinityGeometryMotion.HOME_BG]);
-        if(total>0){bind(texture,"u_TextureUnit",lockTexture);texture.f("u_Opacity",total*dim());background.draw(GLES30.GL_TRIANGLE_STRIP);}
-        if(g[InfinityGeometryMotion.HOME_BG]>0){bind(texture,"u_TextureUnit",homeTexture);texture.f("u_Opacity",g[InfinityGeometryMotion.HOME_BG]*dim());background.draw(GLES30.GL_TRIANGLE_STRIP);}
+        // Only composite lockTexture when LOCK_BG is actually active (lock->home crossfade).
+        // On direct AOD->home fingerprint unlock (LOCK_BG == 0), drawing lockTexture under
+        // homeTexture flashes the lockscreen image on the black AOD screen.
+        float lockBg=g[InfinityGeometryMotion.LOCK_BG],homeBg=g[InfinityGeometryMotion.HOME_BG];
+        if(lockBg>0.001f){
+            float total=Math.min(1,lockBg+homeBg);
+            bind(texture,"u_TextureUnit",lockTexture);texture.f("u_Opacity",total*dim());background.draw(GLES30.GL_TRIANGLE_STRIP);
+            if(homeBg>0){bind(texture,"u_TextureUnit",homeTexture);texture.f("u_Opacity",(homeBg/total)*dim());background.draw(GLES30.GL_TRIANGLE_STRIP);}
+        }else if(homeBg>0){
+            bind(texture,"u_TextureUnit",homeTexture);texture.f("u_Opacity",homeBg*dim());background.draw(GLES30.GL_TRIANGLE_STRIP);
+        }
         Matrix.setIdentityM(model,0);float scale=g[InfinityGeometryMotion.SCALE];Matrix.scaleM(model,0,scale,scale,scale);
         Matrix.rotateM(model,0,g[InfinityGeometryMotion.ROTATE]+state.rotationY(),0,1,0);
         Matrix.rotateM(model,0,-motion.desktopY()*8,1,0,0);Matrix.multiplyMM(mvp,0,projection,0,model,0);

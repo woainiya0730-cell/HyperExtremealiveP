@@ -17,7 +17,6 @@ final class Config {
         SharedPreferences p = prefs(c); Bundle b = new Bundle();
         b.putInt("variant", variant(c)); b.putBoolean("dark", dark(c));
         b.putBoolean("launcher_scroll",launcherScroll(c));
-        b.putBoolean(AodBrightness.PANEL_MANAGED,AodBrightness.panelManaged());
         b.putBoolean("configured", p.getBoolean("enabled", false));
         b.putBoolean("enabled", b.getBoolean("configured") && EngineRegistry.hasEngine());
         // Retired overlays remain disabled even with legacy saved settings.

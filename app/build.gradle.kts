@@ -42,8 +42,8 @@ android {
         applicationId = "com.xtg.hyperextremealive"
         minSdk = if (legacyUiSmoke) 31 else 33
         targetSdk = 37
-        versionCode = 52
-        versionName = "0.5-alive.7-ui.37-adaptive-glide" + if (legacyUiSmoke) "-ui-smoke-api31" else ""
+        versionCode = 53
+        versionName = "0.5.7" + if (legacyUiSmoke) "-ui-smoke-api31" else ""
 
         ndk {
             abiFilters += "arm64-v8a"
@@ -119,7 +119,7 @@ android {
     // Videos require openFd; gzip streams must not be compressed a second time.
     // Do not exempt "dex": that also disables compression of the top-level classes.dex.
     // LSPosed searches the module APK directly for its native entry; keep this small bridge mmap-ready.
-    androidResources { noCompress += listOf("mp4", "agz", "libhome_bridge.so") }
+    androidResources { noCompress += listOf("mp4", "agz", "rgbz", "libhome_bridge.so") }
 
     packaging {
         // Let PackageInstaller extract native libraries once, instead of shipping mmap-ready ELF.

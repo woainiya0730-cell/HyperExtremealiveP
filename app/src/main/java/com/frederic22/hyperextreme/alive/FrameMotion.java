@@ -45,7 +45,11 @@ final class FrameMotion {
             long duration=400,delay=0;Interpolator curve=DEFAULT;
             PhotoStyle.Track spec=style.track(tr,i);
             if(spec!=null){duration=spec.duration;delay=spec.delay;curve=spec.curve;}
-            if(i==6){duration=(long)Math.abs(values[i]-target[i])/1000;curve=LINEAR;}
+            if(i==6){
+                long base=(long)Math.abs(values[i]-target[i])/1000;
+                duration=(style.id==1&&tr==2)?Math.min(base,360):base;
+                curve=LINEAR;
+            }
             if(i==7&&tr==4){duration=800;curve=EASE;}
             ObjectAnimator a=ObjectAnimator.ofFloat(this,PROPERTIES[i],values[i],target[i]);
             a.setDuration(duration);a.setStartDelay(delay);a.setInterpolator(curve);tracks.add(a);

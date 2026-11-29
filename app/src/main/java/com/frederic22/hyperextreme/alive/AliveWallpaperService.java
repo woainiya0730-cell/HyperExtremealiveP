@@ -59,10 +59,11 @@ public abstract class AliveWallpaperService extends WallpaperService {
         @Override public void onSurfaceDestroyed(SurfaceHolder h){surfaceAttached=false;worker.detach();super.onSurfaceDestroyed(h);}
         @Override public void onVisibilityChanged(boolean value){
             updateDisplay();
-            worker.visible(value);
             if(value){Display d=displays.getDisplay(Display.DEFAULT_DISPLAY);int state=d==null?Display.STATE_ON:d.getState();
                 int mode=(state==Display.STATE_OFF||state==Display.STATE_DOZE||state==Display.STATE_DOZE_SUSPEND||!power.isInteractive())?0:keyguard.isKeyguardLocked()?1:2;
                 signal(mode,"visible-slot-"+slot);transition();}
+            worker.visible(value);
+            if(!value&&!isPreview())EngineRegistry.prepareCompanion();
             Log.i(Protocol.TAG,"visible slot="+slot+" value="+value);
         }
         @Override public void onOffsetsChanged(float x,float y,float xs,float ys,int xp,int yp){worker.launcherOffset(x,y,xs,ys);}

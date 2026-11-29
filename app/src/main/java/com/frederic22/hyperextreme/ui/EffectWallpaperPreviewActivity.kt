@@ -118,8 +118,10 @@ internal fun EffectPreviewEditor(
 ) {
     var mode by rememberSaveable { mutableIntStateOf(1) }
     var brightness by rememberSaveable { mutableFloatStateOf(AodBrightness.normalize(initialBrightness)) }
-    var panel by rememberSaveable { mutableStateOf(false) }
+    var panel by rememberSaveable { mutableStateOf("") }
     var demo by remember { mutableStateOf(false) }
+    var immersiveHidden by rememberSaveable { mutableStateOf(false) }
+    var showClockGuide by rememberSaveable { mutableStateOf(false) }
     val aod = remember { Animatable(0f) }
     val owner = LocalLifecycleOwner.current
     DisposableEffect(owner) {
@@ -136,25 +138,65 @@ internal fun EffectPreviewEditor(
     Scaffold(contentWindowInsets = WindowInsets(0)) { _ ->
         Box(Modifier.fillMaxSize().background(Color.Black).testTag("effect-preview-editor"), contentAlignment = Alignment.Center) {
             preview(mode, aod.value, brightness, demo)
-            if(!ready) Text(if(error.isEmpty()) "正在加载预览…" else error,
-                color = Color.White, modifier = Modifier.padding(28.dp))
-            AliveEditorChrome(title, mode, false, ready && error.isEmpty(),
-                message = if(title == "视差壁纸") "预览背景效果 · 系统主体以实机为准" else "倾斜手机或拖动查看效果",
+            if (ready && error.isEmpty() && showClockGuide) AliveSceneOverlay(mode)
+            if(!ready) AlivePreviewStatusCard(
+                text = if(error.isEmpty()) "正在加载预览…" else error,
+                loading = error.isEmpty(),
+            )
+            AliveEditorChrome(
+                title = title,
+                mode = mode,
+                busy = false,
+                canApply = ready && error.isEmpty(),
+                message = if (showClockGuide) "示意时钟 · 非系统真实样式"
+                    else if (title == "视差壁纸") "预览背景效果 · 系统主体以实机为准"
+                    else "倾斜手机或拖动查看效果",
                 tools = listOf(
-                    AliveEditorTool("息屏亮度", AliveToolIcon.SPARK, ready) { demo = false; mode = 0; panel = true },
-                    AliveEditorTool(if(demo) "停止" else "演示", if(demo) AliveToolIcon.STOP else AliveToolIcon.PLAY, ready) { demo = !demo },
-                ), onCancel = onCancel, onApply = { onApply(brightness) }, onMode = { demo = false; mode = it })
+                    AliveEditorTool("息屏亮度", AliveToolIcon.SPARK, ready) { demo = false; immersiveHidden = false; mode = 0; panel = "brightness" },
+                    AliveEditorTool("选项", AliveToolIcon.OPTIONS, ready) { demo = false; immersiveHidden = false; panel = "options" },
+                    AliveEditorTool(if(demo) "停止" else "演示", if(demo) AliveToolIcon.STOP else AliveToolIcon.PLAY, ready) { immersiveHidden = false; demo = !demo },
+                ),
+                onCancel = onCancel,
+                onApply = { onApply(brightness) },
+                onMode = { demo = false; mode = it },
+                subtitle = listOf("息屏预览", "锁屏预览", "桌面预览")[mode.coerceIn(0, 2)],
+                activeDemo = demo,
+                onStopDemo = { demo = false },
+                immersiveHidden = immersiveHidden,
+                onToggleImmersive = { immersiveHidden = !immersiveHidden },
+                activeTools = buildSet {
+                    if (brightness > 0f) add("息屏亮度")
+                    if (showClockGuide) add("选项")
+                },
+            )
         }
     }
-    WindowBottomSheet(show = panel, title = "息屏亮度", enableWindowDim = false,
-        onDismissRequest = { panel = false }, endAction = {
+    WindowBottomSheet(show = panel.isNotEmpty(), title = if (panel == "options") "预览选项" else "息屏亮度", enableWindowDim = false,
+        onDismissRequest = { panel = "" }, endAction = {
             val dismiss = LocalDismissState.current
             TextButton("完成", onClick = { dismiss?.invoke() })
         }) {
-        Column(Modifier.fillMaxWidth().heightIn(max = 330.dp).verticalScroll(rememberScrollState()).imePadding().navigationBarsPadding().testTag("effect-brightness-panel"),
+        Column(Modifier.fillMaxWidth().heightIn(max = 380.dp).verticalScroll(rememberScrollState()).imePadding().navigationBarsPadding()
+            .testTag(if (panel == "options") "effect-options-panel" else "effect-brightness-panel"),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            AodBrightnessControl(brightness) { brightness = it; mode = 0 }
-            Text("应用后保存，取消预览不改变当前亮度。", style = MiuixTheme.textStyles.body2)
+            if (panel == "options") {
+                Card(Modifier.fillMaxWidth(), insideMargin = PaddingValues(0.dp)) {
+                    SwitchRow(
+                        title = "显示示意时钟",
+                        summary = "仅辅助检查布局，不是真实系统时钟样式",
+                        checked = showClockGuide,
+                        onCheckedChange = { showClockGuide = it },
+                    )
+                }
+                Text("系统自定义字体、小组件和通知由系统绘制，此处不伪造。", style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(horizontal = 4.dp))
+            } else {
+                Card(Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp)) {
+                    AodBrightnessControl(brightness) { brightness = it; mode = 0 }
+                }
+                Text("应用后保存，取消预览不改变当前亮度。", style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(horizontal = 4.dp))
+            }
         }
     }
 }

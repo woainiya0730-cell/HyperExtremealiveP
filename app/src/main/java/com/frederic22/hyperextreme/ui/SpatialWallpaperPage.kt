@@ -780,7 +780,7 @@ internal fun SpatialWallpaperDetail(state: MaskUiState) {
             }
         }
 
-        if(selected != null && (selected.key == inUseKey || serviceRunning)) {
+        if(selected != null && selected.hasLayers) {
             TextButton("预览与调整", onClick = { previewCandidate(selected) },
                 modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp))
         }

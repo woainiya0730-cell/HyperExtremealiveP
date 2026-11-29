@@ -93,8 +93,9 @@ final class SceneMotion {
         return from==1?4:5;
     }
     static float nearestRotation(float current,float target) {
-        float distance=Math.floorMod((int)(target-current),360);
-        return target+(distance>=180?360-distance:-distance);
+        float distance=(current-target)%360f;
+        if(distance>180)distance-=360;else if(distance<=-180)distance+=360;
+        return target+distance;
     }
     private ObjectAnimator track(int slot,float target,long duration,Interpolator curve) {
         ObjectAnimator animator=ObjectAnimator.ofFloat(this,PROPERTIES[slot],values[slot],target);
@@ -147,7 +148,7 @@ final class SceneMotion {
             long ms;Interpolator curve;
             if(tr==0||tr==5) {
                 ms=i==3?(tr==0&&lock==2?470:425):850;curve=path(.23f,.09f,.16f,1);
-            } else if(tr==2) {ms=200;curve=path(.23f,.09f,.16f,1);}
+            } else if(tr==1||tr==2) {ms=200;curve=path(.23f,.09f,.16f,1);}
             else if(tr==3) {ms=i==0?800:200;curve=path(.1f,0,.3f,1);}
             else {ms=i<4?1500:700;curve=i==0?path(.22f,.66f,.15f,1):path(.48f,.22f,.46f,1);}
             tracks.add(track(GLASS+i,target[i],ms,curve));

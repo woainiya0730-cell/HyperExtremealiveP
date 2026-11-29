@@ -110,6 +110,8 @@ final class EngineRegistry {
         MAIN.post(()->{synchronized(EngineRegistry.class){
             if(STATE.current==2&&home!=null&&lock!=null&&home.isVisible()
                     &&home.readyForCompanion()&&!lock.isVisible())lock.prepareCompanion();
+            else if(STATE.current==0&&home!=null&&lock!=null&&lock.isVisible()
+                    &&lock.readyForCompanion()&&!home.isVisible())home.prepareCompanion();
         }});
     }
     static final class Snapshot {

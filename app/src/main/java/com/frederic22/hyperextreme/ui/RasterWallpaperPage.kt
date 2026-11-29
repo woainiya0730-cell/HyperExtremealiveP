@@ -683,7 +683,7 @@ internal fun RasterWallpaperDetail(state: MaskUiState) {
         Spacer(Modifier.height(BLOCK_GAP))
 
         // 「参数调整」整套照空间壁纸页搬来（2026-11-03 用户要求）：
-        if(selected != null && (selected.id == activeId || serviceRunning)) {
+        if(selected != null) {
             TextButton("预览与调整", onClick = { selected?.let(::previewGroup) },
                 modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp))
         }

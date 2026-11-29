@@ -8,7 +8,7 @@ class InfinityMotion implements WallpaperMotion {
     private final float[] from=new float[6],target=new float[6];
     private final float direction,entranceShift;
     private long last=-1,start=-1,gyroTime=-1,gyroMovement=-1;
-    private int scene;
+    private int scene,previousScene;
     private float angle,fromAngle,targetAngle,gyro,gyroTarget,tilt;
     private float enterFrom=1,enterTarget=1,enter=1;
     private boolean homeToAod;
@@ -17,6 +17,15 @@ class InfinityMotion implements WallpaperMotion {
     private long downTime=-1;
     private Object touchOwner;
     private final InfinityDesktopFollow desktop;
+    private boolean gestureEnabled=true,gyroEnabled=true;
+
+    void configureInput(boolean gesture,boolean gyro){
+        gestureEnabled=gesture;
+        gyroEnabled=gyro;
+        if(!gesture){cancelTouch(null);desktop.reset();}
+        if(!gyro){gyroTime=-1;tilt=0;gyroTarget=0;}
+    }
+    boolean gestureEnabled(){return gestureEnabled;}
 
     InfinityMotion(int variant,int initial){
         if(!InfinityTheme.supports(variant))throw new IllegalArgumentException("Infinity variant");
@@ -41,16 +50,24 @@ class InfinityMotion implements WallpaperMotion {
     }
     public void change(int next,boolean animate){
         if(next<0||next>2)throw new IllegalArgumentException("Infinity scene");
-        if(!animate){cancelTouch(null);desktop.scene(next==2,false);scene=next;settle(next);return;}
+        if(!animate){cancelTouch(null);desktop.scene(next==2,false);previousScene=scene;scene=next;settle(next);return;}
         if(next==scene)return;
         cancelTouch(null);desktop.scene(next==2,true);
+        boolean transientLockFromAod=scene==1&&next==2&&previousScene==0&&running&&(start<0||last<0||(last-start)<120_000_000L);
         // Snapshot evaluated values so a sleep/wake reversal never jumps to a canned start frame.
         System.arraycopy(values,0,from,0,values.length);targets(next);
+        if(transientLockFromAod){
+            // Fingerprint unlock emits AOD->LOCK->HOME within a few ms; suppress the transient
+            // LOCK flash (lock background + tangram foreground) on the pure-black AOD screen.
+            from[LOCK]=0;values[LOCK]=0;
+            from[EXIT]=1;values[EXIT]=1;
+            java.util.Arrays.fill(reveal,1);enter=enterFrom=1;
+        }
         homeToAod=scene==2&&next==0;
         if(next==1&&values[EXIT]>.999f){java.util.Arrays.fill(reveal,0);enter=0;}
         enterFrom=enter;enterTarget=1;
         fromAngle=angle;targetAngle=angle+(homeToAod?22:10)*direction;start=last;
-        scene=next;running=true;
+        previousScene=scene;scene=next;running=true;
         if(next==0){gyroTime=-1;gyroTarget=gyro;tilt=0;}
     }
     public void advance(long time,float speed){
@@ -99,7 +116,7 @@ class InfinityMotion implements WallpaperMotion {
         float t=(low+high)*.5f,u=1-t;return 3*u*u*t*y1+3*u*t*t+t*t*t;
     }
     void gyroscope(float x,float y,long time,boolean landscape,int sensitivity){
-        if(scene==0||!Float.isFinite(x)||!Float.isFinite(y)||time<=gyroTime)return;
+        if(!gyroEnabled||scene==0||!Float.isFinite(x)||!Float.isFinite(y)||time<=gyroTime)return;
         float axis=landscape?x:y;
         if(gyroMovement<0||Math.abs(axis)>.05f)gyroMovement=time;
         if(gyroTime>=0){double dt=(time-gyroTime)/1_000_000_000d;if(dt>0&&dt<.25){
@@ -118,15 +135,15 @@ class InfinityMotion implements WallpaperMotion {
     float interaction(){return gyro;}
     float layerShift(int i){return shift[i]+(1-reveal[i])*direction*entranceShift;}
     public void follow(float x,float y){follow(x,y,Math.max(0,last));}
-    void follow(float x,float y,long time){desktop.page(x,y,time);}
+    void follow(float x,float y,long time){if(gestureEnabled)desktop.page(x,y,time);}
     void swipe(float distance){
-        if(scene==0||!Float.isFinite(distance)||Math.abs(distance)<.04f)return;
+        if(!gestureEnabled||scene==0||!Float.isFinite(distance)||Math.abs(distance)<.04f)return;
         System.arraycopy(values,0,from,0,6);targets(scene);fromAngle=angle;
         targetAngle=angle+Math.copySign(10,distance);enterFrom=enter;
         homeToAod=false;start=last;running=true;
     }
     void touch(Object owner,int action,float x,float y,long time){
-        if(scene==0)return;
+        if(!gestureEnabled||scene==0)return;
         if(action==0){touchOwner=owner;downX=x;downTime=time;}
         else if(touchOwner!=owner||downTime<0)return;
         if(!Float.isFinite(x)||!Float.isFinite(y)){cancelTouch(owner);return;}

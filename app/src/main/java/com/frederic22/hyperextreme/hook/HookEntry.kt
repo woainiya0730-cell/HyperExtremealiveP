@@ -1466,7 +1466,7 @@ class HookEntry : XposedModule() {
          * **每次改动都更新它。**
          */
         val BUILD_TAG = "HyperExtreme Alive ${com.frederic22.hyperextreme.BuildConfig.VERSION_NAME} " +
-            "(${com.frederic22.hyperextreme.BuildConfig.VERSION_CODE}) / bug-review-20261115"
+            "(${com.frederic22.hyperextreme.BuildConfig.VERSION_CODE}) / 20261121-r1"
 
         /** 第二个作用域（2026-09-28 起）：只为了锁屏那个「自定义锁屏」按钮的层级。 */
         const val SYSTEM_UI_PACKAGE = "com.android.systemui"

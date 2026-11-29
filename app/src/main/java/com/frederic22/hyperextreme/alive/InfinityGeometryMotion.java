@@ -12,7 +12,7 @@ final class InfinityGeometryMotion extends InfinityMotion {
     private long start=-1;
     private float elapsed;
     private boolean moving;
-    private int scene;
+    private int scene,previousScene;
     private float gestureAngle,gestureFrom,gestureTarget;
     private long gestureStart=-1,last=-1;
     private boolean gesturing;
@@ -35,7 +35,9 @@ final class InfinityGeometryMotion extends InfinityMotion {
         if(animate&&next==scene)return;
         // Desktop follow fades separately; only absorb the old gyro/swipe into the AOD track.
         float displayedRotation=geometry[ROTATE]+rotationY()-desktopRotation();
-        super.change(next,animate);scene=next;
+        boolean transientLockFromAod=animate&&scene==1&&next==2&&previousScene==0&&moving&&elapsed<120f;
+        int prev=scene;
+        super.change(next,animate);previousScene=prev;scene=next;
         if(next==0){gestureAngle=0;gesturing=false;}
         int destination=mode(next);
         if(animate&&destination==mode&&next!=0)return;
@@ -43,6 +45,12 @@ final class InfinityGeometryMotion extends InfinityMotion {
         boolean visibleStars=geometry[DOTS]>0||geometry[STARS]>0||geometry[LINES]>0;
         for(int i=0;i<groups.length;i++)fromGroups[i]=visibleStars?groups[i]:0;
         System.arraycopy(geometry,0,fromGeometry,0,geometry.length);
+        if(transientLockFromAod){
+            // Fingerprint unlock emits a brief AOD->LOCK->HOME pair within a few ms.
+            // Suppress the transient LOCK background/facets so pure-black AOD does not flash lockscreen art.
+            fromGeometry[LOCK_BG]=0;geometry[LOCK_BG]=0;
+            fromGeometry[FACES]=0;geometry[FACES]=0;
+        }
         if(next==0){fromGeometry[ROTATE]=displayedRotation;if(animate)geometry[ROTATE]=displayedRotation;}
         moving=animate;start=-1;elapsed=0;
         if(!animate){System.arraycopy(targetGeometry,0,geometry,0,geometry.length);java.util.Arrays.fill(groups,1);}
@@ -83,7 +91,7 @@ final class InfinityGeometryMotion extends InfinityMotion {
         return (mode==2?.8f:.5f)*curve(elapsed/peak,false)*(1-curve((elapsed-fadeStart)/fadeDuration,false));
     }
     @Override void swipe(float distance){
-        if(scene==0||!Float.isFinite(distance)||Math.abs(distance)<.04f)return;
+        if(!gestureEnabled()||scene==0||!Float.isFinite(distance)||Math.abs(distance)<.04f)return;
         gestureFrom=gestureAngle;gestureTarget=gestureAngle+Math.copySign(20,distance);gestureStart=-1;gesturing=true;
     }
     float rotationY(){return (scene==0?0:interaction()+gestureAngle)+desktopRotation();}

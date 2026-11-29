@@ -2,20 +2,28 @@ package com.frederic22.hyperextreme.alive;
 
 /** Bounded desktop parallax. Page offsets win over touch deltas from the same swipe. */
 final class InfinityDesktopFollow {
-    private boolean home,dragging,pageMovedX,pageMovedY;
-    private float pageX,pageY,downX,downY,dragX,dragY,x,y;
+    private boolean home,dragging,pageMovedX,pageMovedY,anchorPending;
+    private float pageX,pageY,anchorX,anchorY,downX,downY,dragX,dragY,x,y;
     private long last=-1;
 
     InfinityDesktopFollow(boolean home){this.home=home;}
     void scene(boolean value,boolean animate){
         home=value;cancel();
+        // Reset cached page offset across sleep/wake so entering HOME never kicks the stars
+        // backward to a stale page offset while the AOD->HOME unlock rotation is playing.
+        pageX=0;pageY=0;anchorPending=true;
         if(!animate){x=targetX();y=targetY();}
     }
     void page(float horizontal,float vertical,long time){
         if(!home||!Float.isFinite(horizontal)||!Float.isFinite(vertical))return;
         advance(time);
+        if(anchorPending){
+            anchorX=horizontal;anchorY=vertical;anchorPending=false;
+            pageX=0;pageY=0;
+            return;
+        }
         // Launcher offsets grow towards the next page, opposite the finger's motion.
-        float nextX=clamp(-horizontal*2),nextY=clamp(-vertical*2);
+        float nextX=clamp(-(horizontal-anchorX)*2),nextY=clamp(-(vertical-anchorY)*2);
         if(dragging){pageMovedX|=Math.abs(nextX-pageX)>.0001f;pageMovedY|=Math.abs(nextY-pageY)>.0001f;}
         pageX=nextX;pageY=nextY;
     }
@@ -29,6 +37,7 @@ final class InfinityDesktopFollow {
         else if(action==1||action==3||action==5||action==6)cancel();
     }
     void cancel(){dragging=false;dragX=dragY=0;pageMovedX=pageMovedY=false;}
+    void reset(){cancel();pageX=pageY=0;}
     private float targetX(){return home?clamp(pageX+(dragging&&!pageMovedX?dragX:0)):0;}
     private float targetY(){return home?clamp(pageY+(dragging&&!pageMovedY?dragY:0)):0;}
     void advance(long time){
